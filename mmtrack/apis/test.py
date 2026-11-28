@@ -81,19 +81,20 @@ def single_gpu_test(model,
                 prev_img_meta is not None and img_meta['frame_id'] == 0
                 or i == len(dataset))
             if out_dir and need_write_video:
-                prev_img_prefix, prev_img_name = prev_img_meta[
-                    'ori_filename'].rsplit(os.sep, 1)
+                prev_img_prefix, prev_img_name = osp.split(
+                    prev_img_meta['ori_filename'])
                 prev_img_idx, prev_img_type = prev_img_name.split('.')
                 prev_filename_tmpl = '{:0' + str(
                     len(prev_img_idx)) + 'd}.' + prev_img_type
-                prev_img_dirs = f'{out_dir}/{prev_img_prefix}'
+                prev_img_dirs = osp.join(
+                    out_dir, prev_img_prefix) if prev_img_prefix else out_dir
                 prev_img_names = sorted(os.listdir(prev_img_dirs))
                 prev_start_frame_id = int(prev_img_names[0].split('.')[0])
                 prev_end_frame_id = int(prev_img_names[-1].split('.')[0])
 
                 mmcv.frames2video(
                     prev_img_dirs,
-                    f'{prev_img_dirs}/out_video.mp4',
+                    osp.join(prev_img_dirs, 'out_video.mp4'),
                     fps=fps,
                     fourcc='mp4v',
                     filename_tmpl=prev_filename_tmpl,
