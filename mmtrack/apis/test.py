@@ -142,7 +142,9 @@ def multi_gpu_test(model, data_loader, tmpdir=None, gpu_collect=False):
     dataset = data_loader.dataset
     rank, world_size = get_dist_info()
     if rank == 0:
-        prog_bar = mmcv.ProgressBar(len(dataset))
+        total_len = len(dataset)
+        completed = 0
+        prog_bar = mmcv.ProgressBar(total_len)
     time.sleep(2)  # This line can prevent deadlock problem in some cases.
     for i, data in enumerate(data_loader):
         with torch.no_grad():
@@ -156,14 +158,18 @@ def multi_gpu_test(model, data_loader, tmpdir=None, gpu_collect=False):
 
         if rank == 0:
             batch_size = data['img'][0].size(0)
-            for _ in range(batch_size * world_size):
-                prog_bar.update()
+            step = min(batch_size * world_size, total_len - completed)
+            if step > 0:
+                prog_bar.update(step)
+                completed += step
 
     # collect results from all ranks
     if gpu_collect:
         raise NotImplementedError
     else:
         results = collect_results_cpu(results, tmpdir)
+    if rank == 0 and completed < total_len:
+        prog_bar.update(total_len - completed)
     return results
 
 
